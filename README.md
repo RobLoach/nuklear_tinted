@@ -43,6 +43,8 @@ for (int i = 0; i < TINTED_COUNT; i++) {
 }
 ```
 
+Hovered and focused widgets use a color between `base01` and `base05` that stands out from `base01` by a contrast ratio of `NK_TINTED_HOVER_CONTRAST` (default `1.65f`), since `base02` barely differs from `base01` in many schemes.
+
 ### Tinted8
 
 [Tinted8](https://github.com/tinted-theming/home/blob/main/specs/tinted8/styling.md) schemes apply with `nuklear_tinted_set_tinted8_scheme()`, following the Tinted8 builder's default UI roles for both dark and light schemes. `tinted8.h` provides every one as `tinted8_schemes`, with `TINTED8_COUNT` entries:
