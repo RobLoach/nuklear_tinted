@@ -45,8 +45,28 @@
 extern "C" {
 #endif
 
+/**
+ * Applies a Base16 or Base24 scheme to the context's style: base00 for the window, base01 for widgets, base05 for text
+ * and base0D for accents. Hover blends from base01 toward base05; see NK_TINTED_HOVER_CONTRAST.
+ *
+ * Does nothing when ctx or scheme is NULL.
+ */
 NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_scheme* scheme);
+
+/**
+ * Gets one of a scheme's colors, from base00 at index 0 through base17 at 23.
+ *
+ * @return The opaque color, or opaque black when scheme is NULL or index is out of range.
+ */
 NK_API struct nk_color nuklear_tinted_color(const tinted_scheme* scheme, int index);
+
+/**
+ * Applies a Tinted8 scheme to the context's style from its ui colors: global.normal for the window and text,
+ * highlight.button for widgets, tooltip for hover, cursor.normal for pressed and selected items, and accent.normal for
+ * toggles and sliders.
+ *
+ * Does nothing when ctx or scheme is NULL.
+ */
 NK_API void nuklear_tinted_set_tinted8_scheme(struct nk_context* ctx, const tinted8_scheme* scheme);
 
 #ifdef __cplusplus
@@ -98,7 +118,7 @@ NK_INTERN struct nk_color nuklear_tinted_hover(struct nk_color widget, struct nk
 
 NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_scheme* scheme) {
     struct nk_color table[NK_COLOR_COUNT];
-    if (scheme == NULL) {
+    if (ctx == NULL || scheme == NULL) {
         return;
     }
 
@@ -172,63 +192,55 @@ NK_INTERN struct nk_color nuklear_tinted8_rgb(tinted_color color) {
 
 NK_API void nuklear_tinted_set_tinted8_scheme(struct nk_context* ctx, const tinted8_scheme* scheme) {
     struct nk_color table[NK_COLOR_COUNT];
-    struct nk_color text, window, chrome, border, widget, hover, selected, muted, caret, accent, info;
-    if (scheme == NULL) {
+    const tinted8_ui* ui;
+    if (ctx == NULL || scheme == NULL) {
         return;
     }
 
-    // The scheme's colors for each Tinted8 ui role, already flipped for light schemes.
-    text = nuklear_tinted8_rgb(scheme->ui.global.normal.foreground);
-    window = nuklear_tinted8_rgb(scheme->ui.global.normal.background);
-    chrome = nuklear_tinted8_rgb(scheme->ui.chrome.normal.background);
-    border = nuklear_tinted8_rgb(scheme->ui.border.normal);
-    widget = nuklear_tinted8_rgb(scheme->ui.highlight.button.background);
-    hover = nuklear_tinted8_rgb(scheme->ui.tooltip.background);
-    selected = nuklear_tinted8_rgb(scheme->ui.highlight.text.active.background);
-    muted = nuklear_tinted8_rgb(scheme->ui.global.dark.foreground);
-    caret = nuklear_tinted8_rgb(scheme->ui.cursor.normal.background);
-    accent = nuklear_tinted8_rgb(scheme->ui.accent.normal);
-    info = nuklear_tinted8_rgb(scheme->ui.status.info);
+    // Each color is the scheme's color for a Tinted8 ui role, which already suits dark and light schemes. The roles
+    // were picked by their contrast in tinted-c's schemes, built with tinted-builder-rust 0.21.0, so check them again
+    // when a newer builder changes its default colors.
+    ui = &scheme->ui;
+    table[NK_COLOR_TEXT] = nuklear_tinted8_rgb(ui->global.normal.foreground);
+    table[NK_COLOR_WINDOW] = nuklear_tinted8_rgb(ui->global.normal.background);
+    table[NK_COLOR_HEADER] = nuklear_tinted8_rgb(ui->chrome.normal.background);
+    table[NK_COLOR_BORDER] = nuklear_tinted8_rgb(ui->border.normal);
 
-    table[NK_COLOR_TEXT] = text;
-    table[NK_COLOR_WINDOW] = window;
-    table[NK_COLOR_HEADER] = chrome;
-    table[NK_COLOR_BORDER] = border;
+    // Hover uses the tooltip's hover surface, which stands apart from buttons while keeping text readable. Pressed and
+    // selected items invert like the text cursor, since text on the active text highlight can be hard to read.
+    table[NK_COLOR_BUTTON] = nuklear_tinted8_rgb(ui->highlight.button.background);
+    table[NK_COLOR_BUTTON_HOVER] = nuklear_tinted8_rgb(ui->tooltip.background);
+    table[NK_COLOR_BUTTON_ACTIVE] = nuklear_tinted8_rgb(ui->cursor.normal.background);
 
-    // Hover uses the tooltip's hover surface, which stands apart from buttons while keeping text readable.
-    table[NK_COLOR_BUTTON] = widget;
-    table[NK_COLOR_BUTTON_HOVER] = hover;
-    table[NK_COLOR_BUTTON_ACTIVE] = selected;
+    table[NK_COLOR_TOGGLE] = nuklear_tinted8_rgb(ui->highlight.button.background);
+    table[NK_COLOR_TOGGLE_HOVER] = nuklear_tinted8_rgb(ui->tooltip.background);
+    table[NK_COLOR_TOGGLE_CURSOR] = nuklear_tinted8_rgb(ui->accent.normal);
 
-    table[NK_COLOR_TOGGLE] = widget;
-    table[NK_COLOR_TOGGLE_HOVER] = hover;
-    table[NK_COLOR_TOGGLE_CURSOR] = accent;
+    table[NK_COLOR_SELECT] = nuklear_tinted8_rgb(ui->highlight.button.background);
+    table[NK_COLOR_SELECT_ACTIVE] = nuklear_tinted8_rgb(ui->cursor.normal.background);
 
-    table[NK_COLOR_SELECT] = widget;
-    table[NK_COLOR_SELECT_ACTIVE] = selected;
+    table[NK_COLOR_SLIDER] = nuklear_tinted8_rgb(ui->highlight.button.background);
+    table[NK_COLOR_SLIDER_CURSOR] = nuklear_tinted8_rgb(ui->global.normal.foreground);
+    table[NK_COLOR_SLIDER_CURSOR_HOVER] = nuklear_tinted8_rgb(ui->accent.normal);
+    table[NK_COLOR_SLIDER_CURSOR_ACTIVE] = nuklear_tinted8_rgb(ui->accent.normal);
 
-    table[NK_COLOR_SLIDER] = widget;
-    table[NK_COLOR_SLIDER_CURSOR] = text;
-    table[NK_COLOR_SLIDER_CURSOR_HOVER] = accent;
-    table[NK_COLOR_SLIDER_CURSOR_ACTIVE] = accent;
+    table[NK_COLOR_PROPERTY] = nuklear_tinted8_rgb(ui->highlight.button.background);
 
-    table[NK_COLOR_PROPERTY] = widget;
+    table[NK_COLOR_EDIT] = nuklear_tinted8_rgb(ui->highlight.button.background);
+    table[NK_COLOR_EDIT_CURSOR] = nuklear_tinted8_rgb(ui->cursor.normal.background);
 
-    table[NK_COLOR_EDIT] = widget;
-    table[NK_COLOR_EDIT_CURSOR] = caret;
+    table[NK_COLOR_COMBO] = nuklear_tinted8_rgb(ui->highlight.button.background);
 
-    table[NK_COLOR_COMBO] = widget;
+    table[NK_COLOR_CHART] = nuklear_tinted8_rgb(ui->highlight.button.background);
+    table[NK_COLOR_CHART_COLOR] = nuklear_tinted8_rgb(ui->accent.normal);
+    table[NK_COLOR_CHART_COLOR_HIGHLIGHT] = nuklear_tinted8_rgb(ui->status.info);
 
-    table[NK_COLOR_CHART] = widget;
-    table[NK_COLOR_CHART_COLOR] = accent;
-    table[NK_COLOR_CHART_COLOR_HIGHLIGHT] = info;
+    table[NK_COLOR_SCROLLBAR] = nuklear_tinted8_rgb(ui->highlight.button.background);
+    table[NK_COLOR_SCROLLBAR_CURSOR] = nuklear_tinted8_rgb(ui->global.dark.foreground);
+    table[NK_COLOR_SCROLLBAR_CURSOR_HOVER] = nuklear_tinted8_rgb(ui->global.normal.foreground);
+    table[NK_COLOR_SCROLLBAR_CURSOR_ACTIVE] = nuklear_tinted8_rgb(ui->accent.normal);
 
-    table[NK_COLOR_SCROLLBAR] = widget;
-    table[NK_COLOR_SCROLLBAR_CURSOR] = muted;
-    table[NK_COLOR_SCROLLBAR_CURSOR_HOVER] = text;
-    table[NK_COLOR_SCROLLBAR_CURSOR_ACTIVE] = accent;
-
-    table[NK_COLOR_TAB_HEADER] = widget;
+    table[NK_COLOR_TAB_HEADER] = nuklear_tinted8_rgb(ui->highlight.button.background);
 
     table[NK_COLOR_KNOB] = table[NK_COLOR_SLIDER];
     table[NK_COLOR_KNOB_CURSOR] = table[NK_COLOR_SLIDER_CURSOR];
@@ -236,6 +248,17 @@ NK_API void nuklear_tinted_set_tinted8_scheme(struct nk_context* ctx, const tint
     table[NK_COLOR_KNOB_CURSOR_ACTIVE] = table[NK_COLOR_SLIDER_CURSOR_ACTIVE];
 
     nk_style_from_table(ctx, table);
+
+    // The table gives every state the same text color, so pair the text with each state's ui role instead.
+    ctx->style.button.text_normal = nuklear_tinted8_rgb(ui->highlight.button.foreground);
+    ctx->style.button.text_hover = nuklear_tinted8_rgb(ui->tooltip.foreground);
+    ctx->style.button.text_active = nuklear_tinted8_rgb(ui->cursor.normal.foreground);
+    ctx->style.contextual_button.text_normal = ctx->style.button.text_normal;
+    ctx->style.contextual_button.text_hover = ctx->style.button.text_hover;
+    ctx->style.contextual_button.text_active = ctx->style.button.text_active;
+    ctx->style.selectable.text_normal_active = nuklear_tinted8_rgb(ui->cursor.normal.foreground);
+    ctx->style.selectable.text_hover_active = ctx->style.selectable.text_normal_active;
+    ctx->style.selectable.text_pressed_active = ctx->style.selectable.text_normal_active;
 }
 
 #ifdef __cplusplus
