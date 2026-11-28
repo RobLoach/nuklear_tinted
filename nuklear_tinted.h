@@ -33,6 +33,14 @@
 /* Only the scheme types; the caller includes the schemes it uses. */
 #include "vendor/tinted-c/include/tinted_types.h"
 
+#ifndef NK_TINTED_HOVER_CONTRAST
+/**
+ * How far hovered Base16 widgets stand out from their background, as a contrast ratio. Hover moves from the widget
+ * color toward the text color until it reaches this, using an approximate luminance.
+ */
+#define NK_TINTED_HOVER_CONTRAST 1.65f
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -60,6 +68,32 @@ NK_API struct nk_color nuklear_tinted_color(const tinted_scheme* scheme, int ind
         return nk_rgba(0, 0, 0, 255);
     }
     return nk_rgba(scheme->base[index].r, scheme->base[index].g, scheme->base[index].b, 255);
+}
+
+// Approximate relative luminance, squaring each channel instead of applying the sRGB curve.
+NK_INTERN float nuklear_tinted_luminance(struct nk_color color) {
+    float r = color.r / 255.0f, g = color.g / 255.0f, b = color.b / 255.0f;
+    return 0.2126f * r * r + 0.7152f * g * g + 0.0722f * b * b;
+}
+
+// The color from the widget toward the text that stands out from the widget by NK_TINTED_HOVER_CONTRAST, so hover
+// shows in schemes whose base02 barely differs from base01. It stops halfway, leaving the text readable on it.
+NK_INTERN struct nk_color nuklear_tinted_hover(struct nk_color widget, struct nk_color text) {
+    float widget_luminance = nuklear_tinted_luminance(widget) + 0.05f;
+    struct nk_color hover = widget;
+    int step;
+    for (step = 1; step <= 50; step++) {
+        float t = step / 100.0f;
+        float hover_luminance;
+        hover.r = (nk_byte)(widget.r + (text.r - widget.r) * t + 0.5f);
+        hover.g = (nk_byte)(widget.g + (text.g - widget.g) * t + 0.5f);
+        hover.b = (nk_byte)(widget.b + (text.b - widget.b) * t + 0.5f);
+        hover_luminance = nuklear_tinted_luminance(hover) + 0.05f;
+        if (hover_luminance / widget_luminance >= NK_TINTED_HOVER_CONTRAST || widget_luminance / hover_luminance >= NK_TINTED_HOVER_CONTRAST) {
+            break;
+        }
+    }
+    return hover;
 }
 
 NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_scheme* scheme) {
@@ -91,11 +125,11 @@ NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_schem
     table[NK_COLOR_BORDER] = nuklear_tinted_color(scheme, 2);
 
     table[NK_COLOR_BUTTON] = nuklear_tinted_color(scheme, 1);
-    table[NK_COLOR_BUTTON_HOVER] = nuklear_tinted_color(scheme, 2);
+    table[NK_COLOR_BUTTON_HOVER] = nuklear_tinted_hover(table[NK_COLOR_BUTTON], table[NK_COLOR_TEXT]);
     table[NK_COLOR_BUTTON_ACTIVE] = nuklear_tinted_color(scheme, 3);
 
     table[NK_COLOR_TOGGLE] = nuklear_tinted_color(scheme, 1);
-    table[NK_COLOR_TOGGLE_HOVER] = nuklear_tinted_color(scheme, 2);
+    table[NK_COLOR_TOGGLE_HOVER] = table[NK_COLOR_BUTTON_HOVER];
     table[NK_COLOR_TOGGLE_CURSOR] = nuklear_tinted_color(scheme, 0x0D);
 
     table[NK_COLOR_SELECT] = nuklear_tinted_color(scheme, 1);
