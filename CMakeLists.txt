@@ -8,3 +8,9 @@ project (nuklear_tinted
 
 add_library(nuklear_tinted INTERFACE)
 target_include_directories(nuklear_tinted INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
+
+# tinted-c, for the scheme headers
+if (NOT TARGET tinted_c)
+    add_subdirectory(vendor/tinted-c)
+endif()
+target_link_libraries(nuklear_tinted INTERFACE tinted_c)
