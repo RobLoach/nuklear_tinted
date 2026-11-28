@@ -138,39 +138,36 @@ NK_INTERN struct nk_color nuklear_tinted8_rgb(tinted_color color) {
 
 NK_API void nuklear_tinted_set_tinted8_scheme(struct nk_context* ctx, const tinted8_scheme* scheme) {
     struct nk_color table[NK_COLOR_COUNT];
-    struct nk_color text, window, chrome, border, widget, recessed, selected, muted, caret, accent, info;
-    int light;
+    struct nk_color text, window, chrome, border, widget, hover, selected, muted, caret, accent, info;
     if (scheme == NULL) {
         return;
     }
 
-    // The Tinted8 builder's default ui roles, which swap black and white for light schemes.
-    // https://github.com/tinted-theming/home/blob/main/specs/tinted8/builder.md
-    light = scheme->variant != NULL && scheme->variant[0] == 'l';
-    text = nuklear_tinted8_rgb(light ? scheme->black.normal : scheme->white.normal); // ui.global.normal.foreground
-    window = nuklear_tinted8_rgb(light ? scheme->white.normal : scheme->black.normal); // ui.global.normal.background
-    chrome = nuklear_tinted8_rgb(light ? scheme->white.dim : scheme->black.bright); // ui.chrome.normal.background
-    border = nuklear_tinted8_rgb(light ? scheme->gray.bright : scheme->gray.dim); // ui.border.normal
-    widget = nuklear_tinted8_rgb(light ? scheme->white.dim : scheme->black.bright); // ui.highlight.button.background
-    recessed = nuklear_tinted8_rgb(light ? scheme->white.bright : scheme->black.dim); // ui.global.dark.background
-    selected = nuklear_tinted8_rgb(scheme->gray.normal); // ui.highlight.text.active.background
-    muted = nuklear_tinted8_rgb(light ? scheme->black.bright : scheme->white.dim); // ui.global.dark.foreground
-    caret = nuklear_tinted8_rgb(light ? scheme->black.normal : scheme->white.normal); // ui.cursor.normal.background
-    accent = nuklear_tinted8_rgb(scheme->cyan.normal); // ui.accent.normal
-    info = nuklear_tinted8_rgb(scheme->orange.normal); // ui.status.info
+    // The scheme's colors for each Tinted8 ui role, already flipped for light schemes.
+    text = nuklear_tinted8_rgb(scheme->ui.global.normal.foreground);
+    window = nuklear_tinted8_rgb(scheme->ui.global.normal.background);
+    chrome = nuklear_tinted8_rgb(scheme->ui.chrome.normal.background);
+    border = nuklear_tinted8_rgb(scheme->ui.border.normal);
+    widget = nuklear_tinted8_rgb(scheme->ui.highlight.button.background);
+    hover = nuklear_tinted8_rgb(scheme->ui.tooltip.background);
+    selected = nuklear_tinted8_rgb(scheme->ui.highlight.text.active.background);
+    muted = nuklear_tinted8_rgb(scheme->ui.global.dark.foreground);
+    caret = nuklear_tinted8_rgb(scheme->ui.cursor.normal.background);
+    accent = nuklear_tinted8_rgb(scheme->ui.accent.normal);
+    info = nuklear_tinted8_rgb(scheme->ui.status.info);
 
     table[NK_COLOR_TEXT] = text;
     table[NK_COLOR_WINDOW] = window;
     table[NK_COLOR_HEADER] = chrome;
     table[NK_COLOR_BORDER] = border;
 
-    // Hover sinks into the recessed surface, which keeps the text readable on it.
+    // Hover uses the tooltip's hover surface, which stands apart from buttons while keeping text readable.
     table[NK_COLOR_BUTTON] = widget;
-    table[NK_COLOR_BUTTON_HOVER] = recessed;
+    table[NK_COLOR_BUTTON_HOVER] = hover;
     table[NK_COLOR_BUTTON_ACTIVE] = selected;
 
     table[NK_COLOR_TOGGLE] = widget;
-    table[NK_COLOR_TOGGLE_HOVER] = recessed;
+    table[NK_COLOR_TOGGLE_HOVER] = hover;
     table[NK_COLOR_TOGGLE_CURSOR] = accent;
 
     table[NK_COLOR_SELECT] = widget;

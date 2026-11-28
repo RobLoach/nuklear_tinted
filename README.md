@@ -45,7 +45,7 @@ for (int i = 0; i < TINTED_COUNT; i++) {
 
 ### Tinted8
 
-[Tinted8](https://github.com/tinted-theming/home/blob/main/specs/tinted8/styling.md) schemes apply with `nuklear_tinted_set_tinted8_scheme()`, following the Tinted8 builder's default UI roles for both dark and light schemes. `tinted8.h` provides every one as `tinted8_schemes`, with `TINTED8_COUNT` entries:
+[Tinted8](https://github.com/tinted-theming/home/blob/main/specs/tinted8/styling.md) schemes apply with `nuklear_tinted_set_tinted8_scheme()`, using each scheme's colors for the Tinted8 UI roles, such as `ui.global.normal.background`. `tinted8.h` provides every one as `tinted8_schemes`, with `TINTED8_COUNT` entries:
 
 ``` c
 #define TINTED_IMPLEMENTATION
