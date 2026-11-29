@@ -47,7 +47,8 @@ extern "C" {
 
 /**
  * Applies a Base16 or Base24 scheme to the context's style: base00 for the window, base01 for widgets, base05 for text
- * and base0D for accents. Hover blends from base01 toward base05; see NK_TINTED_HOVER_CONTRAST.
+ * and base0D for accents. Hover blends from base01 toward base05; see NK_TINTED_HOVER_CONTRAST. Pressed and selected
+ * items invert, with base00 text on base05.
  *
  * Does nothing when ctx or scheme is NULL.
  */
@@ -63,7 +64,7 @@ NK_API struct nk_color nuklear_tinted_color(const tinted_scheme* scheme, int ind
 /**
  * Applies a Tinted8 scheme to the context's style from its ui colors: global.normal for the window and text,
  * highlight.button for widgets, tooltip for hover, cursor.normal for pressed and selected items, and accent.normal for
- * toggles and sliders.
+ * toggles and sliders. When tooltip matches cursor.normal, hover blends from highlight.button toward its text instead.
  *
  * Does nothing when ctx or scheme is NULL.
  */
@@ -96,20 +97,24 @@ NK_INTERN float nuklear_tinted_luminance(struct nk_color color) {
     return 0.2126f * r * r + 0.7152f * g * g + 0.0722f * b * b;
 }
 
+// The approximate contrast ratio between two colors, from 1 for the same color up to 21.
+NK_INTERN float nuklear_tinted_contrast(struct nk_color a, struct nk_color b) {
+    float a_luminance = nuklear_tinted_luminance(a) + 0.05f;
+    float b_luminance = nuklear_tinted_luminance(b) + 0.05f;
+    return a_luminance > b_luminance ? a_luminance / b_luminance : b_luminance / a_luminance;
+}
+
 // The color from the widget toward the text that stands out from the widget by NK_TINTED_HOVER_CONTRAST, so hover
 // shows in schemes whose base02 barely differs from base01. It stops halfway, leaving the text readable on it.
 NK_INTERN struct nk_color nuklear_tinted_hover(struct nk_color widget, struct nk_color text) {
-    float widget_luminance = nuklear_tinted_luminance(widget) + 0.05f;
     struct nk_color hover = widget;
     int step;
     for (step = 1; step <= 50; step++) {
         float t = step / 100.0f;
-        float hover_luminance;
         hover.r = (nk_byte)(widget.r + (text.r - widget.r) * t + 0.5f);
         hover.g = (nk_byte)(widget.g + (text.g - widget.g) * t + 0.5f);
         hover.b = (nk_byte)(widget.b + (text.b - widget.b) * t + 0.5f);
-        hover_luminance = nuklear_tinted_luminance(hover) + 0.05f;
-        if (hover_luminance / widget_luminance >= NK_TINTED_HOVER_CONTRAST || widget_luminance / hover_luminance >= NK_TINTED_HOVER_CONTRAST) {
+        if (nuklear_tinted_contrast(hover, widget) >= NK_TINTED_HOVER_CONTRAST) {
             break;
         }
     }
@@ -129,16 +134,18 @@ NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_schem
     table[NK_COLOR_HEADER] = nuklear_tinted_color(scheme, TINTED_BASE01);
     table[NK_COLOR_BORDER] = nuklear_tinted_color(scheme, TINTED_BASE02);
 
+    // Pressed and selected items invert, with base00 text on base05, since text on base02 and base03 is often hard
+    // to read.
     table[NK_COLOR_BUTTON] = nuklear_tinted_color(scheme, TINTED_BASE01);
     table[NK_COLOR_BUTTON_HOVER] = nuklear_tinted_hover(table[NK_COLOR_BUTTON], table[NK_COLOR_TEXT]);
-    table[NK_COLOR_BUTTON_ACTIVE] = nuklear_tinted_color(scheme, TINTED_BASE03);
+    table[NK_COLOR_BUTTON_ACTIVE] = nuklear_tinted_color(scheme, TINTED_BASE05);
 
     table[NK_COLOR_TOGGLE] = nuklear_tinted_color(scheme, TINTED_BASE01);
     table[NK_COLOR_TOGGLE_HOVER] = table[NK_COLOR_BUTTON_HOVER];
     table[NK_COLOR_TOGGLE_CURSOR] = nuklear_tinted_color(scheme, TINTED_BASE0D);
 
     table[NK_COLOR_SELECT] = nuklear_tinted_color(scheme, TINTED_BASE01);
-    table[NK_COLOR_SELECT_ACTIVE] = nuklear_tinted_color(scheme, TINTED_BASE02);
+    table[NK_COLOR_SELECT_ACTIVE] = nuklear_tinted_color(scheme, TINTED_BASE05);
 
     table[NK_COLOR_SLIDER] = nuklear_tinted_color(scheme, TINTED_BASE01);
     table[NK_COLOR_SLIDER_CURSOR] = nuklear_tinted_color(scheme, TINTED_BASE05);
@@ -169,6 +176,13 @@ NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_schem
     table[NK_COLOR_KNOB_CURSOR_ACTIVE] = table[NK_COLOR_SLIDER_CURSOR_ACTIVE];
 
     nk_style_from_table(ctx, table);
+
+    // The table gives every state the same text color, so use base00 on the inverted pressed and selected items.
+    ctx->style.button.text_active = nuklear_tinted_color(scheme, TINTED_BASE00);
+    ctx->style.contextual_button.text_active = ctx->style.button.text_active;
+    ctx->style.selectable.text_normal_active = nuklear_tinted_color(scheme, TINTED_BASE00);
+    ctx->style.selectable.text_hover_active = ctx->style.selectable.text_normal_active;
+    ctx->style.selectable.text_pressed_active = ctx->style.selectable.text_normal_active;
 }
 
 NK_INTERN struct nk_color nuklear_tinted8_rgb(tinted_color color) {
@@ -177,14 +191,15 @@ NK_INTERN struct nk_color nuklear_tinted8_rgb(tinted_color color) {
 
 NK_API void nuklear_tinted_set_tinted8_scheme(struct nk_context* ctx, const tinted8_scheme* scheme) {
     struct nk_color table[NK_COLOR_COUNT];
+    struct nk_color hover, hover_text;
     const tinted8_ui* ui;
     if (ctx == NULL || scheme == NULL) {
         return;
     }
 
     // Each color is the scheme's color for a Tinted8 ui role, which already suits dark and light schemes. The roles
-    // were picked by their contrast in tinted-c's schemes, built with tinted-builder-rust 0.21.0, so check them again
-    // when a newer builder changes its default colors.
+    // were picked by their contrast in tinted-c's schemes, so check them again when tinted-builder-rust changes its
+    // default colors.
     ui = &scheme->ui;
     table[NK_COLOR_TEXT] = nuklear_tinted8_rgb(ui->global.normal.foreground);
     table[NK_COLOR_WINDOW] = nuklear_tinted8_rgb(ui->global.normal.background);
@@ -192,13 +207,21 @@ NK_API void nuklear_tinted_set_tinted8_scheme(struct nk_context* ctx, const tint
     table[NK_COLOR_BORDER] = nuklear_tinted8_rgb(ui->border.normal);
 
     // Hover uses the tooltip's hover surface, which stands apart from buttons while keeping text readable. Pressed and
-    // selected items invert like the text cursor, since text on the active text highlight can be hard to read.
+    // selected items invert like the text cursor, since text on the active text highlight can be hard to read. When
+    // the tooltip matches the cursor, as in GitHub Light, hover blends from the button toward its text instead, so
+    // pressing still shows.
+    hover = nuklear_tinted8_rgb(ui->tooltip.background);
+    hover_text = nuklear_tinted8_rgb(ui->tooltip.foreground);
+    if (nuklear_tinted_contrast(hover, nuklear_tinted8_rgb(ui->cursor.normal.background)) < NK_TINTED_HOVER_CONTRAST) {
+        hover_text = nuklear_tinted8_rgb(ui->highlight.button.foreground);
+        hover = nuklear_tinted_hover(nuklear_tinted8_rgb(ui->highlight.button.background), hover_text);
+    }
     table[NK_COLOR_BUTTON] = nuklear_tinted8_rgb(ui->highlight.button.background);
-    table[NK_COLOR_BUTTON_HOVER] = nuklear_tinted8_rgb(ui->tooltip.background);
+    table[NK_COLOR_BUTTON_HOVER] = hover;
     table[NK_COLOR_BUTTON_ACTIVE] = nuklear_tinted8_rgb(ui->cursor.normal.background);
 
     table[NK_COLOR_TOGGLE] = nuklear_tinted8_rgb(ui->highlight.button.background);
-    table[NK_COLOR_TOGGLE_HOVER] = nuklear_tinted8_rgb(ui->tooltip.background);
+    table[NK_COLOR_TOGGLE_HOVER] = hover;
     table[NK_COLOR_TOGGLE_CURSOR] = nuklear_tinted8_rgb(ui->accent.normal);
 
     table[NK_COLOR_SELECT] = nuklear_tinted8_rgb(ui->highlight.button.background);
@@ -236,7 +259,7 @@ NK_API void nuklear_tinted_set_tinted8_scheme(struct nk_context* ctx, const tint
 
     // The table gives every state the same text color, so pair the text with each state's ui role instead.
     ctx->style.button.text_normal = nuklear_tinted8_rgb(ui->highlight.button.foreground);
-    ctx->style.button.text_hover = nuklear_tinted8_rgb(ui->tooltip.foreground);
+    ctx->style.button.text_hover = hover_text;
     ctx->style.button.text_active = nuklear_tinted8_rgb(ui->cursor.normal.foreground);
     ctx->style.contextual_button.text_normal = ctx->style.button.text_normal;
     ctx->style.contextual_button.text_hover = ctx->style.button.text_hover;
