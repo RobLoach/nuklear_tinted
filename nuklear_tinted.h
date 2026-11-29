@@ -49,15 +49,24 @@
 #define NK_TINTED_WIDGET_CONTRAST 1.4f
 #endif
 
+#ifndef NK_TINTED_ACCENT_CONTRAST
+/**
+ * How far the Base16 accent, used for checkbox ticks and sliders, stands out from the widget color, as a contrast
+ * ratio. The accent is base0D, or base0E or base0C when base0D is too faint, using an approximate luminance.
+ */
+#define NK_TINTED_ACCENT_CONTRAST 3.0f
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /**
  * Applies a Base16 or Base24 scheme to the context's style: base00 for the window, base01 for widgets, or base02 when
- * base01 is too close to the window (see NK_TINTED_WIDGET_CONTRAST), base05 for text and base0D for accents. Hover
- * blends from the widget color toward base05; see NK_TINTED_HOVER_CONTRAST. Pressed and selected items invert, with
- * base00 text on base05.
+ * base01 is too close to the window (see NK_TINTED_WIDGET_CONTRAST), base05 for text, and base0D for accents, or
+ * base0E or base0C when base0D is too faint (see NK_TINTED_ACCENT_CONTRAST). Hover blends from the widget color
+ * toward base05, or away from it when that keeps the text readable; see NK_TINTED_HOVER_CONTRAST. Pressed and
+ * selected items invert, with base00 text on base05.
  *
  * Does nothing when ctx or scheme is NULL.
  */
@@ -147,13 +156,48 @@ NK_INTERN struct nk_color nuklear_tinted_widget(const tinted_scheme* scheme) {
     return nuklear_tinted_toward(window, text, NK_TINTED_WIDGET_CONTRAST);
 }
 
+// The hover color: from the widget toward the text until it stands out by NK_TINTED_HOVER_CONTRAST. When that leaves
+// the text hard to read, it goes the other way instead, away from the text, if that works.
+NK_INTERN struct nk_color nuklear_tinted_hover(struct nk_color widget, struct nk_color text) {
+    struct nk_color hover = nuklear_tinted_toward(widget, text, NK_TINTED_HOVER_CONTRAST);
+    struct nk_color away;
+    if (nuklear_tinted_contrast(hover, widget) >= NK_TINTED_HOVER_CONTRAST && nuklear_tinted_contrast(text, hover) >= 4.5f) {
+        return hover;
+    }
+    away = nuklear_tinted_luminance(text) > nuklear_tinted_luminance(widget) ? nk_rgba(0, 0, 0, 255) : nk_rgba(255, 255, 255, 255);
+    away = nuklear_tinted_toward(widget, away, NK_TINTED_HOVER_CONTRAST);
+    if (nuklear_tinted_contrast(away, widget) >= NK_TINTED_HOVER_CONTRAST && nuklear_tinted_contrast(text, away) >= 4.5f) {
+        return away;
+    }
+    return hover;
+}
+
+// The accent color: base0D, or base0E or base0C when base0D is too faint on the widget, or whichever stands out most
+// when none reaches NK_TINTED_ACCENT_CONTRAST.
+NK_INTERN struct nk_color nuklear_tinted_accent(const tinted_scheme* scheme, struct nk_color widget) {
+    static const int accents[] = {TINTED_BASE0D, TINTED_BASE0E, TINTED_BASE0C};
+    struct nk_color best = nuklear_tinted_color(scheme, accents[0]);
+    int i;
+    for (i = 0; i < 3; i++) {
+        struct nk_color accent = nuklear_tinted_color(scheme, accents[i]);
+        if (nuklear_tinted_contrast(accent, widget) >= NK_TINTED_ACCENT_CONTRAST) {
+            return accent;
+        }
+        if (nuklear_tinted_contrast(accent, widget) > nuklear_tinted_contrast(best, widget)) {
+            best = accent;
+        }
+    }
+    return best;
+}
+
 NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_scheme* scheme) {
     struct nk_color table[NK_COLOR_COUNT];
-    struct nk_color widget;
+    struct nk_color widget, accent;
     if (ctx == NULL || scheme == NULL) {
         return;
     }
     widget = nuklear_tinted_widget(scheme);
+    accent = nuklear_tinted_accent(scheme, widget);
 
     // Each base color's role is documented with tinted_base in tinted_types.h.
 
@@ -165,20 +209,20 @@ NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_schem
     // Pressed and selected items invert, with base00 text on base05, since text on base02 and base03 is often hard
     // to read.
     table[NK_COLOR_BUTTON] = widget;
-    table[NK_COLOR_BUTTON_HOVER] = nuklear_tinted_toward(widget, table[NK_COLOR_TEXT], NK_TINTED_HOVER_CONTRAST);
+    table[NK_COLOR_BUTTON_HOVER] = nuklear_tinted_hover(widget, table[NK_COLOR_TEXT]);
     table[NK_COLOR_BUTTON_ACTIVE] = nuklear_tinted_color(scheme, TINTED_BASE05);
 
     table[NK_COLOR_TOGGLE] = widget;
     table[NK_COLOR_TOGGLE_HOVER] = table[NK_COLOR_BUTTON_HOVER];
-    table[NK_COLOR_TOGGLE_CURSOR] = nuklear_tinted_color(scheme, TINTED_BASE0D);
+    table[NK_COLOR_TOGGLE_CURSOR] = accent;
 
     table[NK_COLOR_SELECT] = widget;
     table[NK_COLOR_SELECT_ACTIVE] = nuklear_tinted_color(scheme, TINTED_BASE05);
 
     table[NK_COLOR_SLIDER] = widget;
     table[NK_COLOR_SLIDER_CURSOR] = nuklear_tinted_color(scheme, TINTED_BASE05);
-    table[NK_COLOR_SLIDER_CURSOR_HOVER] = nuklear_tinted_color(scheme, TINTED_BASE0D);
-    table[NK_COLOR_SLIDER_CURSOR_ACTIVE] = nuklear_tinted_color(scheme, TINTED_BASE0D);
+    table[NK_COLOR_SLIDER_CURSOR_HOVER] = accent;
+    table[NK_COLOR_SLIDER_CURSOR_ACTIVE] = accent;
 
     table[NK_COLOR_PROPERTY] = widget;
 
@@ -188,13 +232,13 @@ NK_API void nuklear_tinted_set_scheme(struct nk_context* ctx, const tinted_schem
     table[NK_COLOR_COMBO] = widget;
 
     table[NK_COLOR_CHART] = widget;
-    table[NK_COLOR_CHART_COLOR] = nuklear_tinted_color(scheme, TINTED_BASE0D);
+    table[NK_COLOR_CHART_COLOR] = accent;
     table[NK_COLOR_CHART_COLOR_HIGHLIGHT] = nuklear_tinted_color(scheme, TINTED_BASE09);
 
     table[NK_COLOR_SCROLLBAR] = widget;
     table[NK_COLOR_SCROLLBAR_CURSOR] = nuklear_tinted_color(scheme, TINTED_BASE04);
     table[NK_COLOR_SCROLLBAR_CURSOR_HOVER] = nuklear_tinted_color(scheme, TINTED_BASE05);
-    table[NK_COLOR_SCROLLBAR_CURSOR_ACTIVE] = nuklear_tinted_color(scheme, TINTED_BASE0D);
+    table[NK_COLOR_SCROLLBAR_CURSOR_ACTIVE] = accent;
 
     table[NK_COLOR_TAB_HEADER] = widget;
 
@@ -242,7 +286,7 @@ NK_API void nuklear_tinted_set_tinted8_scheme(struct nk_context* ctx, const tint
     hover_text = nuklear_tinted8_rgb(ui->tooltip.foreground);
     if (nuklear_tinted_contrast(hover, nuklear_tinted8_rgb(ui->cursor.normal.background)) < NK_TINTED_HOVER_CONTRAST) {
         hover_text = nuklear_tinted8_rgb(ui->highlight.button.foreground);
-        hover = nuklear_tinted_toward(nuklear_tinted8_rgb(ui->highlight.button.background), hover_text, NK_TINTED_HOVER_CONTRAST);
+        hover = nuklear_tinted_hover(nuklear_tinted8_rgb(ui->highlight.button.background), hover_text);
     }
     table[NK_COLOR_BUTTON] = nuklear_tinted8_rgb(ui->highlight.button.background);
     table[NK_COLOR_BUTTON_HOVER] = hover;
