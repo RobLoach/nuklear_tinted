@@ -1,6 +1,6 @@
 # nuklear_tinted
 
-[Tinted Theming](https://github.com/tinted-theming/home) styles for [Nuklear](https://github.com/Immediate-Mode-UI/Nuklear). Over 500 Base16, Base24 and Tinted8 color styles to apply to your Nuklear GUI.
+[Tinted Theming](https://github.com/tinted-theming/home) styles for [Nuklear](https://github.com/Immediate-Mode-UI/Nuklear). Over 600 Base16, Base24 and Tinted8 color styles to apply to your Nuklear GUI.
 
 ## Screenshot
 
