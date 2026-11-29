@@ -45,7 +45,7 @@ for (int i = 0; i < TINTED_COUNT; i++) {
 
 `nuklear_tinted_color(scheme, TINTED_BASE0D)` gets one of a scheme's colors as an `nk_color`, by its [`tinted_base`](https://github.com/RobLoach/tinted-c) name.
 
-Widgets, like buttons and checkboxes, use `base01`, or `base02` when `base01` is too close to the window's `base00` to see, as in Dracula. They stand out from the window by a contrast ratio of at least `NK_TINTED_WIDGET_CONTRAST` (default `1.4f`). Hovered and focused widgets use a color between the widget color and `base05` that stands out from the widget by `NK_TINTED_HOVER_CONTRAST` (default `1.65f`).
+Widgets, like buttons and checkboxes, use `base01`, or `base02` when `base01` is too close to the window's `base00` to see, as in Dracula. They stand out from the window by a contrast ratio of at least `NK_TINTED_WIDGET_CONTRAST` (default `1.4f`). Hovered and focused widgets use a color between the widget color and `base05` that stands out from the widget by `NK_TINTED_HOVER_CONTRAST` (default `1.65f`), or one further from `base05` when that keeps the text readable. Checkbox ticks and sliders use the accent `base0D`, or `base0E` or `base0C` when `base0D` stands out from the widget by less than `NK_TINTED_ACCENT_CONTRAST` (default `3.0f`).
 
 ### Tinted8
 
