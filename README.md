@@ -43,6 +43,8 @@ for (int i = 0; i < TINTED_COUNT; i++) {
 }
 ```
 
+`nuklear_tinted_color(scheme, TINTED_BASE0D)` gets one of a scheme's colors as an `nk_color`, by its [`tinted_base`](https://github.com/RobLoach/tinted-c) name.
+
 Hovered and focused widgets use a color between `base01` and `base05` that stands out from `base01` by a contrast ratio of `NK_TINTED_HOVER_CONTRAST` (default `1.65f`), since `base02` barely differs from `base01` in many schemes.
 
 ### Tinted8
