@@ -1,6 +1,6 @@
 # nuklear_tinted
 
-[Tinted Theming](https://github.com/tinted-theming/home) styles for [Nuklear](https://github.com/Immediate-Mode-UI/Nuklear). Over 500 Base16, Base24 and Tinted8 color styles to apply to your Nuklear GUI.
+[Tinted Theming](https://github.com/tinted-theming/home) styles for [Nuklear](https://github.com/Immediate-Mode-UI/Nuklear). Over 600 Base16, Base24 and Tinted8 color styles to apply to your Nuklear GUI.
 
 ## Screenshot
 
@@ -43,11 +43,13 @@ for (int i = 0; i < TINTED_COUNT; i++) {
 }
 ```
 
+`nuklear_tinted_color(scheme, TINTED_BASE0D)` gets one of a scheme's colors as an `nk_color`, by its [`tinted_base`](https://github.com/RobLoach/tinted-c) name.
+
 Hovered and focused widgets use a color between `base01` and `base05` that stands out from `base01` by a contrast ratio of `NK_TINTED_HOVER_CONTRAST` (default `1.65f`), since `base02` barely differs from `base01` in many schemes.
 
 ### Tinted8
 
-[Tinted8](https://github.com/tinted-theming/home/blob/main/specs/tinted8/styling.md) schemes apply with `nuklear_tinted_set_tinted8_scheme()`, following the Tinted8 builder's default UI roles for both dark and light schemes. `tinted8.h` provides every one as `tinted8_schemes`, with `TINTED8_COUNT` entries:
+[Tinted8](https://github.com/tinted-theming/home/blob/main/specs/tinted8/styling.md) schemes apply with `nuklear_tinted_set_tinted8_scheme()`, using each scheme's colors for the Tinted8 UI roles, such as `ui.global.normal.background`. `tinted8.h` provides every one as `tinted8_schemes`, with `TINTED8_COUNT` entries:
 
 ``` c
 #define TINTED_IMPLEMENTATION
