@@ -1,4 +1,5 @@
 #define NK_TINTED_IMPLEMENTATION
+#define NK_TINTED_TYPES_H "vendor/tinted-c/include/tinted_types.h"
 #include "../../nuklear_tinted.h"
 
 /* Every scheme, as tinted_schemes and tinted8_schemes */

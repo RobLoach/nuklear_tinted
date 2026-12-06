@@ -8,13 +8,16 @@
 
 ## Setup
 
-The scheme data comes from the [tinted-c](https://github.com/RobLoach/tinted-c) submodule, so clone recursively:
+nuklear_tinted uses the scheme types from [tinted-c](https://github.com/RobLoach/tinted-c). Add tinted-c to your project, and its `include` directory to your include path:
 
 ``` sh
-git clone --recursive https://github.com/RobLoach/nuklear_tinted.git
-# Or, in an existing clone:
-git submodule update --init
+git submodule add https://github.com/RobLoach/tinted-c.git vendor/tinted-c
+cc -Ivendor/tinted-c/include ...
 ```
+
+Or define `NK_TINTED_TYPES_H` as the path to `tinted_types.h` before including `nuklear_tinted.h`.
+
+With CMake, `add_subdirectory(nuklear_tinted)` links the `tinted_c` target: yours when you've already added tinted-c, or its own submodule otherwise.
 
 ## Usage
 
@@ -27,7 +30,7 @@ Define `NK_TINTED_IMPLEMENTATION` in exactly one source file, after including `n
 #include "nuklear_tinted.h"
 
 #define TINTED_IMPLEMENTATION
-#include "vendor/tinted-c/include/tinted.h"
+#include "tinted.h"
 
 nuklear_tinted_set_scheme(ctx, &base16_dracula);
 nuklear_tinted_set_scheme(ctx, tinted_find_scheme(24, "shaman"));
@@ -43,7 +46,7 @@ To include only specific schemes, define them before including `tinted.h`:
 #define TINTED_IMPLEMENTATION
 #define TINTED_base16_dracula
 #define TINTED_base24_shaman
-#include "vendor/tinted-c/include/tinted.h"
+#include "tinted.h"
 ```
 
 `nuklear_tinted_color(scheme, TINTED_BASE0D)` gets one of a scheme's colors as an `nk_color`.
@@ -62,14 +65,18 @@ Colors are picked so widgets stay readable in every scheme:
 
 ``` c
 #define TINTED_IMPLEMENTATION
-#include "vendor/tinted-c/include/tinted8.h"
+#include "tinted8.h"
 
 nuklear_tinted_set_tinted8_scheme(ctx, &tinted8_catppuccin_mocha);
 ```
 
 ## Demos
 
+The demos use the bundled submodules:
+
 ``` sh
+git submodule update --init
+
 # SDL2
 make -C demo/sdl
 ./demo/sdl/nuklear_tinted_sdl

@@ -30,8 +30,11 @@
 #ifndef NUKLEAR_TINTED_H
 #define NUKLEAR_TINTED_H
 
-/* Only the scheme types; the caller includes the schemes it uses. */
-#include "vendor/tinted-c/include/tinted_types.h"
+/* Only the scheme types from tinted-c; the caller includes the schemes it uses. */
+#ifndef NK_TINTED_TYPES_H
+#define NK_TINTED_TYPES_H "tinted_types.h"
+#endif
+#include NK_TINTED_TYPES_H
 
 #ifndef NK_TINTED_HOVER_CONTRAST
 /**
