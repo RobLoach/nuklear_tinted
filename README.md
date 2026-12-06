@@ -18,7 +18,7 @@ git submodule update --init
 
 ## Usage
 
-Include `nuklear.h` first, then define `NK_TINTED_IMPLEMENTATION` in exactly one source file before including `nuklear_tinted.h`. Include the [tinted-c](https://github.com/RobLoach/tinted-c) schemes you use, with `TINTED_IMPLEMENTATION` to compile their data:
+Define `NK_TINTED_IMPLEMENTATION` in exactly one source file, after including `nuklear.h`. Schemes come from [tinted-c](https://github.com/RobLoach/tinted-c)'s `tinted.h`:
 
 ``` c
 #include "nuklear.h"
@@ -27,33 +27,42 @@ Include `nuklear.h` first, then define `NK_TINTED_IMPLEMENTATION` in exactly one
 #include "nuklear_tinted.h"
 
 #define TINTED_IMPLEMENTATION
-#include "vendor/tinted-c/include/base16-dracula.h"
+#include "vendor/tinted-c/include/tinted.h"
 
 nuklear_tinted_set_scheme(ctx, &base16_dracula);
-```
-
-To have every scheme, include `tinted.h`, which provides them as `tinted_schemes`, with `TINTED_COUNT` entries:
-
-``` c
-#define TINTED_IMPLEMENTATION
-#include "vendor/tinted-c/include/tinted.h"
+nuklear_tinted_set_scheme(ctx, tinted_find_scheme(24, "shaman"));
 
 for (int i = 0; i < TINTED_COUNT; i++) {
     printf("%s\n", tinted_schemes[i]->name);
 }
 ```
 
-`nuklear_tinted_color(scheme, TINTED_BASE0D)` gets one of a scheme's colors as an `nk_color`, by its [`tinted_base`](https://github.com/RobLoach/tinted-c) name.
-
-Widgets, like buttons and checkboxes, use `base01`, or `base02` when `base01` is too close to the window's `base00` to see, as in Dracula. They stand out from the window by a contrast ratio of at least `NK_TINTED_WIDGET_CONTRAST` (default `1.4f`). Hovered and focused widgets use a color between the widget color and `base05` that stands out from the widget by `NK_TINTED_HOVER_CONTRAST` (default `1.65f`), or one further from `base05` when that keeps the text readable. Checkbox ticks and sliders use the accent `base0D`, or `base0E` or `base0C` when `base0D` stands out from the widget by less than `NK_TINTED_ACCENT_CONTRAST` (default `3.0f`).
-
-### Tinted8
-
-[Tinted8](https://github.com/tinted-theming/home/blob/main/specs/tinted8/styling.md) schemes apply with `nuklear_tinted_set_tinted8_scheme()`, using each scheme's colors for the Tinted8 UI roles, such as `ui.global.normal.background`. `tinted8.h` provides every one as `tinted8_schemes`, with `TINTED8_COUNT` entries:
+To include only specific schemes, define them before including `tinted.h`:
 
 ``` c
 #define TINTED_IMPLEMENTATION
-#include "vendor/tinted-c/include/tinted8-catppuccin-mocha.h"
+#define TINTED_base16_dracula
+#define TINTED_base24_shaman
+#include "vendor/tinted-c/include/tinted.h"
+```
+
+`nuklear_tinted_color(scheme, TINTED_BASE0D)` gets one of a scheme's colors as an `nk_color`.
+
+### Contrast
+
+Colors are picked so widgets stay readable in every scheme:
+
+- **Widgets** use `base01`, or `base02` when `base01` is too close to the window's `base00`, as in Dracula. They stand out from the window by at least `NK_TINTED_WIDGET_CONTRAST` (default `1.4f`).
+- **Hovered and focused widgets** blend toward `base05` until they stand out from the widget by `NK_TINTED_HOVER_CONTRAST` (default `1.65f`), or move away from it when that keeps the text readable.
+- **Checkbox ticks and sliders** use `base0D`, or `base0E` or `base0C` when `base0D` stands out from the widget by less than `NK_TINTED_ACCENT_CONTRAST` (default `3.0f`).
+
+### Tinted8
+
+[Tinted8](https://github.com/tinted-theming/home/blob/main/specs/tinted8/styling.md) schemes apply with `nuklear_tinted_set_tinted8_scheme()`, using their UI colors, such as `ui.global.normal.background`. `tinted8.h` works like `tinted.h`:
+
+``` c
+#define TINTED_IMPLEMENTATION
+#include "vendor/tinted-c/include/tinted8.h"
 
 nuklear_tinted_set_tinted8_scheme(ctx, &tinted8_catppuccin_mocha);
 ```
@@ -78,7 +87,7 @@ cmake --build build
 ## Dependencies
 
 - C99, or C++20
-- [tinted-c](https://github.com/RobLoach/tinted-c) C Headers for Base16 and Base24
+- [tinted-c](https://github.com/RobLoach/tinted-c) C Headers for Base16, Base24 and Tinted8
 - [Nuklear](https://github.com/Immediate-Mode-UI/Nuklear) GUI
 
 ## License
